@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Initiative Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F3F5F7;
+    --surface:#FFFFFF;
+    --surface-2:#F8FAFB;
+    --ink:#0E1B2C;
+    --ink-2:#3D4B61;
+    --ink-3:#74839A;
+    --hair:#D8E0E8;
+    --hair-2:#E7ECF1;
+    --green:#0E8A5F;
+    --green-bg:#E4F4EC;
+    --amber:#B87500;
+    --amber-bg:#FBF0DA;
+    --red:#CC3A2F;
+    --red-bg:#FAE7E4;
+    --accent:#2D5BFF;
+    --accent-bg:#E9EEFF;
+    --shadow:0 1px 2px rgba(14,27,44,.05),0 4px 16px rgba(14,27,44,.04);
+    --mono:"IBM Plex Mono","SFMono-Regular",Consolas,monospace;
+    --sans:"Space Grotesk","Segoe UI",system-ui,-apple-system,sans-serif;
+    --r:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:15.5px}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.5;
+    padding-bottom:72px;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+  /* ---------- header ---------- */
+  header{
+    position:sticky;top:0;z-index:20;
+    background:rgba(14,27,44,.96);
+    backdrop-filter:blur(8px);
+    color:#F2F5F9;
+    padding:16px 30px;
+    display:flex;flex-wrap:wrap;gap:14px;
+    align-items:center;justify-content:space-between;
+    border-bottom:1px solid rgba(255,255,255,.08);
+  }
+  .h-title{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  .h-title h1{font-size:1.25rem;font-weight:600;letter-spacing:-.01em}
+  .h-title .sub{font-family:var(--mono);font-size:.72rem;color:#8FA2BB;letter-spacing:.01em}
+  .h-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .file-btn{
+    position:relative;overflow:hidden;
+    border:1px solid rgba(255,255,255,.22);border-radius:8px;
+    background:transparent;color:#DDE6F1;
+    padding:7px 14px;font-size:.78rem;font-weight:500;cursor:pointer;
+    transition:border-color .15s,background .15s;
+  }
+  .file-btn:hover{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.06)}
+  .file-btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+  .file-btn:focus-within{outline:2px solid #7E96BC;outline-offset:2px}
+
+  main{max-width:1220px;margin:0 auto;padding:30px 26px 0}
+  .h-note{font-family:var(--mono);font-size:.68rem;color:var(--ink-3);margin:-16px 0 22px}
+
+  /* ---------- shared ---------- */
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--hair);
+    border-radius:var(--r);
+    box-shadow:var(--shadow);
+  }
+  .eyebrow{
+    font-size:.64rem;font-weight:600;letter-spacing:.13em;text-transform:uppercase;
+    color:var(--ink-3);
+  }
+  .section-title{display:flex;align-items:baseline;gap:12px;margin:30px 0 12px}
+  .section-title h2{font-size:1rem;font-weight:600;letter-spacing:-.005em}
+  .section-title .count{font-family:var(--mono);font-size:.7rem;color:var(--ink-3)}
+  @media (prefers-reduced-motion:no-preference){
+    .panel,.app{animation:rise .45s cubic-bezier(.2,.7,.3,1) both}
+    .app:nth-child(2){animation-delay:.05s}.app:nth-child(3){animation-delay:.1s}.app:nth-child(4){animation-delay:.15s}
+    @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    .dial-arc{transition:stroke-dashoffset .8s cubic-bezier(.2,.7,.3,1)}
+  }
+
+  /* ---------- command panel ---------- */
+  .exec{display:grid;grid-template-columns:1.65fr 1fr;gap:16px}
+  .command{padding:22px 26px 18px;display:grid;grid-template-columns:auto auto 1fr;gap:8px 34px;align-items:center}
+  .cmd-status .eyebrow{margin-bottom:10px}
+  .rag-badge{display:flex;align-items:center;gap:10px;font-size:1.55rem;font-weight:700;letter-spacing:-.01em}
+  .rag-dot{width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 4px var(--hair-2)}
+  .rag-why{font-size:.76rem;color:var(--ink-2);margin-top:8px;max-width:220px}
+  .dial-wrap{position:relative;width:138px;height:138px}
+  .dial-wrap svg{transform:rotate(-90deg);display:block}
+  .dial-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .dial-num .pct{font-family:var(--mono);font-size:1.7rem;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .dial-num .lbl{font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin-top:2px}
+  .factors{min-width:230px}
+  .factors .eyebrow{margin-bottom:8px}
+  .factor{display:flex;justify-content:space-between;gap:14px;padding:4px 0;border-bottom:1px solid var(--hair-2);font-size:.8rem;color:var(--ink-2)}
+  .factor:last-child{border-bottom:none}
+  .factor .val{font-family:var(--mono);font-size:.76rem;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .forecast-note{grid-column:1/-1;font-size:.7rem;color:var(--ink-3);border-top:1px solid var(--hair-2);padding-top:10px;margin-top:6px}
+  .forecast-note strong{color:var(--ink-2)}
+
+  .side{display:grid;grid-template-rows:auto 1fr;gap:16px}
+  .counters{padding:16px 18px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .counter{text-align:center;min-width:0}
+  .counter .n{font-family:var(--mono);font-size:1.7rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.15}
+  .counter .l{font-size:.58rem;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+  .counter.blocked .n{color:var(--red)}
+  .counter.risk .n{color:var(--amber)}
+  .counter.track .n{color:var(--green)}
+  .counter.dn .n{color:var(--green)}
+  .countdown{padding:14px 20px;display:flex;flex-direction:column;gap:7px;justify-content:center}
+  .cd-line{display:flex;justify-content:space-between;gap:10px;font-size:.8rem;align-items:baseline}
+  .cd-line .cd-k{color:var(--ink-2);white-space:nowrap}
+  .cd-line .cd-v{font-family:var(--mono);font-size:.74rem;font-variant-numeric:tabular-nums;text-align:right}
+  .cd-v .late{color:var(--red);font-weight:600}
+  .cd-gates{display:flex;flex-wrap:wrap;gap:6px}
+  .gate{font-family:var(--mono);font-size:.6rem;border:1px solid var(--hair);border-radius:6px;padding:2px 8px;color:var(--ink-2);background:var(--surface-2)}
+  .cd-trend{font-size:.7rem;color:var(--ink-2);border-top:1px solid var(--hair-2);padding-top:7px}
+  .trend-up{color:var(--green)} .trend-down{color:var(--red)} .trend-flat{color:var(--ink-3)}
+
+  /* ---------- phase trail (signature) ---------- */
+  .phaseboard{padding:18px 26px 10px;overflow-x:auto}
+  .pt-grid{min-width:640px}
+  .pt-head,.pt-row{display:grid;grid-template-columns:230px 1fr;gap:20px;align-items:center}
+  .pt-head{padding-bottom:8px;border-bottom:1px solid var(--hair)}
+  .pt-row{padding:7px 0;border-bottom:1px solid var(--hair-2);transition:background .12s}
+  .pt-row:hover{background:var(--surface-2)}
+  .pt-row:last-of-type{border-bottom:none}
+  .pt-name{display:flex;align-items:center;gap:10px;min-width:0}
+  .pt-dot{width:8px;height:8px;border-radius:50%;flex:none;box-shadow:0 0 0 3px var(--hair-2)}
+  .pt-nm{min-width:0}
+  .pt-nm .nm{font-size:.87rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;letter-spacing:-.005em}
+  .pt-nm .pt-sub{font-family:var(--mono);font-size:.66rem;color:var(--ink-2);white-space:nowrap}
+  .pt-railwrap{position:relative;height:44px}
+  .pt-head .pt-railwrap{height:41px}
+  .pt-axis-sub{position:absolute;top:15px;transform:translateX(-50%);font-size:.58rem;letter-spacing:.08em;color:var(--ink-3);font-family:var(--mono);white-space:nowrap}
+  .pt-axis-gate{position:absolute;top:27px;transform:translateX(-50%);font-family:var(--mono);font-size:.6rem;font-weight:600;color:var(--accent);white-space:nowrap}
+  .pt-track{position:absolute;inset:0;margin:0 34px}
+  .pt-axis-lbl{position:absolute;top:0;transform:translateX(-50%);font-size:.64rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);white-space:nowrap}
+  .pt-line{position:absolute;top:50%;left:0;right:0;height:2px;background:var(--hair);transform:translateY(-50%);border-radius:2px}
+  .pt-bar{position:absolute;top:50%;left:0;height:9px;border-radius:4.5px;transform:translateY(-50%)}
+  .pt-bar.g{background:var(--green)}
+  .pt-bar.a{background:var(--amber)}
+  .pt-bar.r{background:var(--red)}
+  .pt-now{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--accent);opacity:.65;border-radius:1px}
+  .pt-today{
+    position:absolute;top:-2px;transform:translateX(-50%);
+    background:var(--accent);color:#fff;font-family:var(--mono);
+    font-size:.54rem;font-weight:600;letter-spacing:.07em;
+    padding:2px 7px;border-radius:4px;white-space:nowrap;z-index:2;
+  }
+  .pt-stopmark{position:absolute;top:50%;width:2px;height:8px;background:var(--hair);transform:translate(-50%,-50%)}
+  .pt-gap{
+    position:absolute;top:50%;height:9px;transform:translateY(-50%);
+    border:1.5px solid rgba(184,117,0,.8);border-left:none;
+    border-radius:0 4.5px 4.5px 0;background:rgba(184,117,0,.09);
+  }
+  .pt-lost{
+    position:absolute;top:50%;height:9px;transform:translateY(-50%);
+    border-radius:0 4.5px 4.5px 0;
+    background:repeating-linear-gradient(45deg,rgba(204,58,47,.5) 0 3px,rgba(204,58,47,.13) 3px 7px);
+  }
+  .pt-node{
+    position:absolute;top:50%;transform:translate(-50%,-50%);
+    width:14px;height:14px;border-radius:50%;
+    background:var(--ink);border:3px solid var(--surface);
+    box-shadow:0 0 0 1px var(--hair),0 1px 4px rgba(14,27,44,.22);
+    transition:transform .12s;
+  }
+  .pt-row:hover .pt-node{transform:translate(-50%,-50%) scale(1.2)}
+  .pt-node.done{background:var(--green)}
+  .pt-node.reg{background:var(--red)}
+  .pt-node.blk{background:var(--red)}
+  .pt-tag{
+    position:absolute;top:1px;transform:translateX(-50%);
+    font-family:var(--mono);font-size:.64rem;font-weight:600;letter-spacing:.05em;
+    color:var(--ink-2);white-space:nowrap;line-height:1;
+  }
+  .pt-tag.reg{color:var(--red)}
+  .pt-tag.done{color:var(--green)}
+  .pt-legend{font-size:.7rem;color:var(--ink-2);padding:10px 0 6px}
+  .pt-legend b{font-family:var(--mono);color:var(--ink-2)}
+
+  /* ---------- needs attention ---------- */
+  .attn{border-left:3px solid var(--red);padding:16px 22px 12px;margin-top:16px}
+  .attn .eyebrow{color:var(--red);margin-bottom:6px}
+  .attn-item{display:flex;justify-content:space-between;gap:16px;align-items:baseline;font-size:.84rem;padding:6px 0;border-bottom:1px solid var(--hair-2)}
+  .attn-item:last-child{border-bottom:none}
+  .attn-item .who{font-weight:600;white-space:nowrap}
+  .attn-item .what{color:var(--ink-2);flex:1}
+  .attn-item .act{font-family:var(--mono);font-size:.64rem;color:var(--red);white-space:nowrap;text-transform:uppercase;letter-spacing:.06em}
+
+  @media print{
+    header{position:static;background:#0E1B2C;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .file-btn,.h-note,details.schema{display:none}
+    body{background:#fff;padding-bottom:0}
+    .panel,.app{box-shadow:none;break-inside:avoid}
+    .apps{grid-template-columns:repeat(2,1fr)}
+    main{max-width:none;padding:16px}
+    .pt-row:hover,tbody tr:hover{background:transparent}
+  }
+
+  /* ---------- data editor ---------- */
+  .editor{margin-top:16px;padding:20px 24px;display:none}
+  .editor.open{display:block}
+  .ed-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0 4px}
+  .ed-field{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .ed-field label{font-size:.6rem;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+  input.ed,select.ed{
+    font-family:var(--mono);font-size:.74rem;color:var(--ink);width:100%;
+    border:1px solid var(--hair);border-radius:7px;padding:6px 8px;background:var(--surface);
+  }
+  input.ed:focus,select.ed:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .ed-app{border:1px solid var(--hair);border-radius:10px;padding:14px 16px;margin-top:14px;background:var(--surface-2)}
+  .ed-app-head{display:flex;justify-content:space-between;align-items:center}
+  .ed-app-head h4{font-size:.86rem;font-weight:600}
+  .ed-sub{font-size:.6rem;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin:14px 0 6px}
+  .ed-row{display:grid;gap:8px;align-items:end;margin-bottom:6px}
+  .ed-row.mod{grid-template-columns:1.2fr 1fr 1.2fr auto auto}
+  .ed-row.dep{grid-template-columns:1.3fr 1.1fr .9fr auto}
+  .ed-blk{border-bottom:1px dashed var(--hair);padding-bottom:8px;margin-bottom:8px}
+  .ed-blk:last-of-type{border-bottom:none}
+  .ed-row.blk{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+  .ed-row.blk .chk,.ed-row.blk .btn{justify-self:start;align-self:end}
+  .ed-row.blk2{grid-template-columns:1fr}
+  .chk{display:flex;align-items:center;gap:6px;font-size:.68rem;color:var(--ink-2);white-space:nowrap;padding-bottom:8px}
+  .btn{
+    border:1px solid var(--hair);background:var(--surface);color:var(--ink);
+    border-radius:8px;padding:6px 12px;font-size:.74rem;font-weight:600;cursor:pointer;
+    transition:border-color .12s,background .12s;
+  }
+  .btn:hover{border-color:var(--ink-3)}
+  .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .btn.primary:hover{background:#1B2C44}
+  .btn.danger{color:var(--red);border-color:#EBA9A2;background:var(--red-bg)}
+  .btn.sm{padding:4px 9px;font-size:.64rem}
+  .ed-hint{font-size:.68rem;color:var(--ink-3);margin-top:12px}
+  @media print{ .editor{display:none!important} }
+
+  /* ---------- blocker board ---------- */
+  .board{overflow:hidden}
+  table{width:100%;border-collapse:collapse;font-size:.84rem}
+  th{
+    text-align:left;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ink-3);font-weight:600;padding:11px 16px;border-bottom:1px solid var(--hair);
+    background:var(--surface-2);
+  }
+  td{padding:11px 16px;border-bottom:1px solid var(--hair-2);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  tbody tr{transition:background .12s}
+  tbody tr:hover{background:var(--surface-2)}
+  td.mono{font-family:var(--mono);font-size:.76rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .th-flag{color:var(--red);font-weight:700;font-size:.72rem;letter-spacing:.05em}
+  .age-old{color:var(--red);font-weight:600}
+  .empty-row{color:var(--ink-3);font-style:italic}
+  .mx{font-family:var(--mono);font-size:.68rem;font-weight:700;display:inline-flex;width:24px;height:20px;align-items:center;justify-content:center;border-radius:4px}
+  .mx.C{background:var(--green-bg);color:var(--green)}
+  .mx.I{background:var(--amber-bg);color:var(--amber)}
+  .mx.N{background:var(--hair-2);color:var(--ink-3)}
+  td.mx-cell,th.mx-th{text-align:center}
+  td.mx-name{white-space:nowrap}
+  td.mx-name .mx-mod{font-family:var(--mono);font-size:.66rem;color:var(--ink-3)}
+  tr.mx-total td{font-weight:600;background:var(--surface-2)}
+
+  /* ---------- app cards ---------- */
+  .apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(370px,1fr));gap:16px}
+  .app{
+    background:var(--surface);border:1px solid var(--hair);border-radius:var(--r);
+    box-shadow:var(--shadow);padding:18px 20px 16px;border-left-width:3px;
+    transition:box-shadow .15s;
+  }
+  .app:hover{box-shadow:0 2px 4px rgba(14,27,44,.06),0 10px 28px rgba(14,27,44,.08)}
+  .app.g{border-left-color:var(--green)}
+  .app.a{border-left-color:var(--amber)}
+  .app.r{border-left-color:var(--red)}
+  .app-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:2px}
+  .app-head h4{font-size:.98rem;font-weight:600;letter-spacing:-.005em}
+  .chip{
+    display:inline-block;border-radius:999px;padding:3px 10px;
+    font-size:.62rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;
+  }
+  .chip.g{background:var(--green-bg);color:var(--green)}
+  .chip.a{background:var(--amber-bg);color:var(--amber)}
+  .chip.r{background:var(--red-bg);color:var(--red)}
+  .app-meta{font-family:var(--mono);font-size:.72rem;color:var(--ink-2);margin-bottom:14px}
+  .app-meta .late{color:var(--red);font-weight:600}
+  .delta-tag{font-family:var(--mono);font-size:.62rem;margin-left:8px;font-weight:500}
+
+  .module{margin-bottom:13px}
+  .module-name{display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:6px}
+  .module-name .m-phase{font-family:var(--mono);color:var(--ink-2);font-size:.7rem}
+  .regress-tag{font-size:.64rem;color:var(--red);font-weight:600;margin-left:6px}
+  .rail{position:relative;height:22px}
+  .rail-line{position:absolute;top:10px;left:6px;right:6px;height:2px;background:var(--hair)}
+  .rail-stop{
+    position:absolute;top:6px;width:10px;height:10px;border-radius:50%;
+    background:var(--surface);border:2px solid var(--hair);transform:translateX(-50%);
+  }
+  .rail-stop.passed{background:var(--ink);border-color:var(--ink)}
+  .rail-stop.current{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-bg)}
+  .rail-stop.regressed-current{background:var(--red);border-color:var(--red);box-shadow:0 0 0 4px var(--red-bg)}
+  .rail-stop.ghost{background:var(--surface);border-color:var(--red);border-style:dashed}
+  .rail-back{
+    position:absolute;top:-4px;height:12px;
+    border:1.5px solid var(--red);border-bottom:none;border-radius:8px 8px 0 0;opacity:.8;
+  }
+  .rail-back::after{
+    content:"";position:absolute;left:-4px;bottom:-1px;
+    border:4px solid transparent;border-top-color:var(--red);
+  }
+  .rail-labels{display:flex;justify-content:space-between;font-size:.6rem;color:var(--ink-3);letter-spacing:.06em;text-transform:uppercase;margin-top:3px}
+
+  .deps{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .dep{
+    font-family:var(--mono);font-size:.68rem;border-radius:6px;
+    padding:3px 9px;border:1px solid var(--hair);color:var(--ink-2);
+    display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);
+  }
+  .dep .d-dot{width:6px;height:6px;border-radius:50%;flex:none}
+  .dep.stable .d-dot{background:var(--green)}
+  .dep.churn{border-color:#E8C88A;color:var(--amber);background:var(--amber-bg)}
+  .dep.churn .d-dot{background:var(--amber)}
+  .dep.delayed{border-color:#E8C88A;color:var(--amber);background:var(--amber-bg)}
+  .dep.delayed .d-dot{background:var(--amber)}
+  .dep.blocked{border-color:#EBA9A2;color:var(--red);background:var(--red-bg);font-weight:600}
+  .dep.blocked .d-dot{background:var(--red)}
+
+  .app-blockers{margin-top:12px;border-top:1px solid var(--hair-2);padding-top:9px}
+  .app-blocker{font-size:.74rem;color:var(--red);display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+  .app-blocker .age{font-family:var(--mono);font-size:.64rem;color:var(--ink-3);white-space:nowrap}
+
+  /* ---------- schema ---------- */
+  details.schema{margin-top:26px}
+  details.schema summary{
+    cursor:pointer;font-size:.78rem;color:var(--accent);font-weight:600;
+    list-style:none;display:inline-block;padding:4px 0;
+  }
+  details.schema summary::before{content:"▸ "}
+  details.schema[open] summary::before{content:"▾ "}
+  details.schema pre{
+    background:var(--surface);border:1px solid var(--hair);border-radius:var(--r);
+    box-shadow:var(--shadow);
+    padding:16px;font-family:var(--mono);font-size:.68rem;overflow:auto;margin-top:10px;
+    line-height:1.55;
+  }
+  .banner{
+    background:var(--amber-bg);border:1px solid #E8C88A;color:var(--amber);
+    border-radius:10px;padding:9px 14px;font-size:.78rem;margin-bottom:16px;display:none;
+  }
+  @media (max-width:980px){
+    .exec{grid-template-columns:1fr}
+    .side{grid-template-rows:none;grid-template-columns:1fr 1fr}
+    .command{grid-template-columns:auto 1fr}
+    .factors{grid-column:1/-1}
+  }
+  @media (max-width:640px){
+    html{font-size:14px}
+    .side{grid-template-columns:1fr}
+    .command{grid-template-columns:1fr}
+    main{padding:22px 16px 0}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="h-title">
+    <h1 id="init-name">Initiative Tracker</h1>
+    <span class="sub" id="init-meta"></span>
+  </div>
+  <div class="h-actions">
+    <button class="file-btn" id="btn-edit" type="button">Edit data</button>
+    <button class="file-btn" id="btn-export" type="button">Export JSON</button>
+    <label class="file-btn">Load status JSON<input type="file" id="file-current" accept=".json,application/json"></label>
+    <label class="file-btn">Load previous snapshot<input type="file" id="file-prev" accept=".json,application/json"></label>
+  </div>
+</header>
+
+<main>
+  <p class="h-note">Data stays in your browser — nothing is uploaded. Sample data shown until you load a file.</p>
+  <div class="banner" id="banner"></div>
+
+  <section class="panel editor" id="editor" aria-label="Edit initiative data"></section>
+
+  <section class="exec" aria-label="Executive summary">
+    <div class="panel command">
+      <div class="cmd-status">
+        <div class="eyebrow">Overall status</div>
+        <div class="rag-badge"><span class="rag-dot" id="rag-dot"></span><span id="rag-text">—</span></div>
+        <div class="rag-why" id="rag-why"></div>
+      </div>
+      <div class="dial-wrap">
+        <svg width="138" height="138" viewBox="0 0 138 138" aria-hidden="true">
+          <circle cx="69" cy="69" r="50" fill="none" stroke="var(--hair)" stroke-width="1" stroke-dasharray="1 7.2"/>
+          <circle cx="69" cy="69" r="58" fill="none" stroke="var(--hair-2)" stroke-width="11"/>
+          <circle id="dial-arc" class="dial-arc" cx="69" cy="69" r="58" fill="none" stroke="var(--green)" stroke-width="11"
+                  stroke-linecap="round" stroke-dasharray="364.42" stroke-dashoffset="364.42"/>
+        </svg>
+        <div class="dial-num"><span class="pct" id="dial-pct">—</span><span class="lbl" id="dial-band">on time</span></div>
+      </div>
+      <div class="factors">
+        <div class="eyebrow">Confidence factors (heuristic)</div>
+        <div id="factors"></div>
+      </div>
+      <div class="forecast-note">Score = schedule performance (weighted module progress vs. time elapsed) minus penalties for blocker age &amp; milestone threat, phase regressions, and unstable upstream dependencies. <strong>Not a statistical forecast</strong> — that would need velocity history. Factors shown so the number can be challenged.</div>
+    </div>
+    <div class="side">
+      <div class="panel counters" id="counters"></div>
+      <div class="panel countdown">
+        <div class="eyebrow">Delivery countdown</div>
+        <div class="cd-line"><span class="cd-k">Commitment</span><span class="cd-v" id="cd-commit">—</span></div>
+        <div class="cd-line"><span class="cd-k">Next milestone</span><span class="cd-v" id="cd-next">—</span></div>
+        <div class="cd-line" id="cd-effort-row" hidden><span class="cd-k">Effort (LOE)</span><span class="cd-v" id="cd-effort">—</span></div>
+        <div class="cd-gates" id="cd-gates"></div>
+        <div class="cd-trend" id="cd-trend">Load a previous snapshot to compare trend</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel attn" id="attn" hidden aria-label="Needs attention"></section>
+
+  <div class="section-title"><h2>Phase runway</h2><span class="count">bar = weighted progress · node = furthest-behind module · blue line = expected today · sorted red → amber → green</span></div>
+  <section class="panel phaseboard" id="phaseboard" aria-label="All applications by software phase"></section>
+
+  <div class="section-title"><h2>Phase matrix</h2><span class="count"><b>C</b> complete · <b>I</b> in progress · <b>N</b> not started · one row per module</span></div>
+  <div class="panel board">
+    <table aria-label="Phase matrix">
+      <thead id="matrix-head"></thead>
+      <tbody id="matrix-rows"></tbody>
+    </table>
+  </div>
+
+  <div class="section-title"><h2>Blocker board</h2><span class="count" id="blocker-count"></span></div>
+  <div class="panel board">
+    <table aria-label="Active blockers">
+      <thead><tr>
+        <th>Blocked application</th><th>Module</th><th>Blocking dependency</th><th>Provider team</th>
+        <th>Description</th><th>Owner</th><th>ETA</th><th>Age</th><th>Threatens next milestone</th>
+      </tr></thead>
+      <tbody id="blocker-rows"></tbody>
+    </table>
+  </div>
+
+  <div class="section-title"><h2>Applications</h2><span class="count" id="app-count"></span></div>
+  <section class="apps" id="apps" aria-label="Application status cards"></section>
+
+  <details class="schema">
+    <summary>JSON schema &amp; how the confidence score is computed</summary>
+    <pre id="schema-pre"></pre>
+  </details>
+</main>
+
+<script>
+"use strict";
+
+/* ================= sample data (replaced when you load a JSON) ================= */
+const SAMPLE = {
+  initiative: "Orion API Uplift",
+  asOf: "2026-07-17",
+  startDate: "2026-03-02",
+  targetDate: "2027-03-31",
+  gates: [
+    { name: "DEV", phase: "dev" },
+    { name: "UAT", phase: "uat", date: "2027-01-31" },
+    { name: "CERT", phase: "cert" }
+  ],
+  applications: [
+    {
+      name: "Billing Portal",
+      team: "Team Billing",
+      milestone: { name: "M3 — integration complete", due: "2026-08-21" },
+      modules: [
+        { name: "Frontend", phase: "build", alsoInProgress: ["dev"] },
+        { name: "Backend API", phase: "dev" }
+      ],
+      dependencies: [
+        { api: "Partner Core API v2", provider: "Partner Platform Team", status: "contract-churn" },
+        { api: "Identity API", provider: "Identity Team", status: "stable" }
+      ],
+      blockers: []
+    },
+    {
+      name: "Provisioning Service",
+      team: "Team Provisioning",
+      loe: 224, loeDone: 77,
+      milestone: { name: "M3 — integration complete", due: "2026-08-21" },
+      modules: [
+        { name: "Frontend", phase: "analysis-design", previousPhase: "build" },
+        { name: "Backend API", phase: "build" }
+      ],
+      dependencies: [
+        { api: "Partner Core API v2", provider: "Partner Platform Team", status: "blocked" }
+      ],
+      blockers: [
+        { module: "Backend API", dependency: "Partner Core API v2", provider: "Partner Platform Team",
+          description: "Breaking change to /entitlements contract published without notice; integration tests red.",
+          blockedSince: "2026-07-06", threatensMilestone: true,
+          owner: "Cancan", eta: "2026-07-24" }
+      ]
+    },
+    {
+      name: "Usage Reporting",
+      team: "Team Analytics",
+      milestone: { name: "M2 — implementation complete", due: "2026-09-11" },
+      modules: [
+        { name: "Frontend", phase: "uat" },
+        { name: "Backend API", phase: "dev" }
+      ],
+      dependencies: [
+        { api: "Events Bus API", provider: "Platform Infra", status: "stable" }
+      ],
+      blockers: []
+    },
+    {
+      name: "Admin Console",
+      team: "Team Console",
+      milestone: { name: "M2 — implementation complete", due: "2026-09-11" },
+      modules: [
+        { name: "Frontend", phase: "build" },
+        { name: "Backend API", phase: "analysis-design", previousPhase: "build" }
+      ],
+      dependencies: [
+        { api: "Partner Core API v2", provider: "Partner Platform Team", status: "contract-churn" },
+        { api: "Audit API", provider: "Security Team", status: "delayed" }
+      ],
+      blockers: [
+        { module: "Backend API", dependency: "Audit API", provider: "Security Team",
+          description: "Audit API schema for new event types not yet published; backend redesign pending it.",
+          blockedSince: "2026-06-24", threatensMilestone: false }
+      ]
+    }
+  ]
+};
+
+/* ================= model ================= */
+const DEFAULT_MODEL=[
+  {key:"requirements",label:"Requirements",short:"Req",pct:8},
+  {key:"analysis-design",label:"Analysis & Design",short:"A&D",pct:25},
+  {key:"build",label:"Build",short:"Build",pct:60},
+  {key:"dev",label:"Testing · DEV",short:"DEV",pct:75},
+  {key:"uat",label:"Testing · UAT",short:"UAT",pct:85},
+  {key:"cert",label:"Testing · CERT",short:"CERT",pct:93},
+  {key:"release",label:"Release",short:"Rel",pct:100}
+];
+let PHASES=[],PHASE_PCT={},PHASE_LABEL={},PHASE_SHORT={};
+function applyPhaseModel(data){
+  const m=(Array.isArray(data.phaseModel)&&data.phaseModel.length)?data.phaseModel:DEFAULT_MODEL;
+  PHASES=m.map(p=>p.key);
+  PHASE_PCT={};PHASE_LABEL={};PHASE_SHORT={};
+  for(const p of m){PHASE_PCT[p.key]=p.pct;PHASE_LABEL[p.key]=p.label||p.key;PHASE_SHORT[p.key]=p.short||p.label||p.key;}
+}
+const LEGACY_PHASE = { design:"analysis-design", implementation:"build", integration:"build", testing:"dev", done:"release" };
+function normalizePhases(data){
+  applyPhaseModel(data);
+  for(const a of data.applications||[])
+    for(const m of a.modules||[]){
+      if(LEGACY_PHASE[m.phase] && !PHASES.includes(m.phase) && PHASES.includes(LEGACY_PHASE[m.phase])) m.phase=LEGACY_PHASE[m.phase];
+      if(m.previousPhase && LEGACY_PHASE[m.previousPhase] && !PHASES.includes(m.previousPhase) && PHASES.includes(LEGACY_PHASE[m.previousPhase])) m.previousPhase=LEGACY_PHASE[m.previousPhase];
+      if(m.previousPhase && PHASES.indexOf(m.previousPhase)<=PHASES.indexOf(m.phase)) delete m.previousPhase;
+    }
+  return data;
+}
+
+let current = SAMPLE;
+let previous = null;
+normalizePhases(current);   // populate the phase model before first render
+
+function daysBetween(a,b){ return Math.round((b-a)/86400000); }
+function parseDate(s){ const d=new Date(s+"T00:00:00"); return isNaN(d)?null:d; }
+function today(data){ return parseDate(data.asOf) || new Date(); }
+function clamp(x,lo,hi){ return Math.max(lo,Math.min(hi,x)); }
+function fmtShort(sd){ const d=parseDate(sd); return d?d.toLocaleDateString("en-US",{month:"short",day:"numeric"}):sd; }
+function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function appProgress(app){
+  if(Number(app.loe)>0 && app.loeDone!=null) return clamp(Number(app.loeDone)/Number(app.loe)*100,0,100);
+  if(!app.modules?.length) return 0;
+  return app.modules.reduce((s,m)=>s+(PHASE_PCT[m.phase]??0),0)/app.modules.length;
+}
+function isRegressed(m){
+  if(!m.previousPhase) return false;
+  return PHASES.indexOf(m.previousPhase) > PHASES.indexOf(m.phase);
+}
+function appHasRegression(app){ return app.modules?.some(isRegressed); }
+function activeBlockers(data){
+  const out=[];
+  for(const app of data.applications||[])
+    for(const b of app.blockers||[]) out.push({app:app.name, ...b});
+  return out;
+}
+function blockerAge(b,data){
+  const d=parseDate(b.blockedSince);
+  return d?Math.max(0,daysBetween(d,today(data))):null;
+}
+/* lagging module = furthest-behind module; among ties prefer a regressed one */
+function laggingModule(app){
+  let lag=null, lagIdx=Infinity;
+  for(const m of app.modules||[]){
+    const i=PHASES.indexOf(m.phase);
+    if(i<0) continue;
+    if(i<lagIdx || (i===lagIdx && isRegressed(m) && !(lag&&isRegressed(lag)))){ lag=m; lagIdx=i; }
+  }
+  return lag?{module:lag,idx:lagIdx}:null;
+}
+
+/* RAG per app — RED only when a blocker threatens the next milestone */
+function appRag(app,data){
+  const threat=(app.blockers||[]).some(b=>b.threatensMilestone);
+  if(threat) return "r";
+  const overdue = app.milestone?.due && parseDate(app.milestone.due) < today(data) && appProgress(app)<100;
+  if(overdue) return "r";
+  if((app.blockers||[]).length || appHasRegression(app) ||
+     (app.dependencies||[]).some(d=>d.status!=="stable")) return "a";
+  return "g";
+}
+function overallRag(data){
+  const rags=(data.applications||[]).map(a=>appRag(a,data));
+  if(rags.includes("r")) return "r";
+  if(rags.includes("a")) return "a";
+  return "g";
+}
+
+/* ================= confidence score (transparent heuristic) ================= */
+function forecast(data){
+  const start=parseDate(data.startDate), target=parseDate(data.targetDate), now=today(data);
+  const apps=data.applications||[];
+  const progress = apps.length ? apps.reduce((s,a)=>s+appProgress(a),0)/apps.length : 0;
+
+  let elapsedFrac=0.5;
+  if(start&&target&&target>start) elapsedFrac=clamp(daysBetween(start,now)/daysBetween(start,target),0,1.2);
+  const expected = elapsedFrac*100;
+  const spi = expected>0 ? progress/expected : 1;
+
+  const base = clamp(85 + (spi-1)*120, 5, 97);
+
+  let blockerPen=0;
+  const blockers=activeBlockers(data);
+  for(const b of blockers){
+    const age=blockerAge(b,data)??0;
+    let p=4+Math.min(12,age*0.4);
+    if(b.threatensMilestone) p*=1.5;
+    blockerPen+=p;
+  }
+  blockerPen=Math.min(35,blockerPen);
+
+  const regressed=apps.reduce((s,a)=>s+(a.modules||[]).filter(isRegressed).length,0);
+  const regressPen=Math.min(15,regressed*5);
+
+  const unstable=new Set();
+  for(const a of apps) for(const d of a.dependencies||[])
+    if(d.status!=="stable") unstable.add(d.api);
+  const upstreamPen=Math.min(12,unstable.size*3);
+
+  const score=Math.round(clamp(base-blockerPen-regressPen-upstreamPen,2,97));
+  return {score,progress,expected,spi,base,blockerPen,regressPen,upstreamPen,
+          blockerCount:blockers.length,regressed,unstableCount:unstable.size};
+}
+
+/* ================= rendering ================= */
+const RAG_META={ g:{label:"GREEN",color:"var(--green)"}, a:{label:"AMBER",color:"var(--amber)"}, r:{label:"RED",color:"var(--red)"} };
+
+function railHtml(m){
+  const cur=PHASES.indexOf(m.phase);
+  const reg=isRegressed(m);
+  const prev=reg?PHASES.indexOf(m.previousPhase):-1;
+  const pos=i=>i/(PHASES.length-1)*100;
+  let stops="";
+  for(let i=0;i<PHASES.length;i++){
+    let cls="rail-stop";
+    if(i<cur) cls+=" passed";
+    else if(i===cur) cls+=reg?" regressed-current":" current";
+    if(reg && i>cur && i<=prev) cls+=" ghost";
+    stops+=`<span class="${cls}" style="left:${pos(i)}%" title="${PHASE_LABEL[PHASES[i]]}"></span>`;
+  }
+  let back="";
+  if(reg){
+    const l=pos(cur), r=pos(prev);
+    back=`<span class="rail-back" style="left:calc(${l}% + 2px);width:calc(${r-l}% - 4px)" title="Regressed from ${PHASE_LABEL[m.previousPhase]}"></span>`;
+  }
+  return `<div class="rail"><div class="rail-line"></div>${back}${stops}</div>
+    <div class="rail-labels">${PHASES.map(p=>`<span>${PHASE_SHORT[p]}</span>`).join("")}</div>`;
+}
+
+function depClass(s){ return {stable:"stable","contract-churn":"churn",delayed:"delayed",blocked:"blocked"}[s]||"stable"; }
+function depTitle(s){ return {stable:"Stable","contract-churn":"Contract churn",delayed:"Delayed",blocked:"Blocked"}[s]||s; }
+
+function prevAppRag(name){
+  if(!previous) return null;
+  const a=(previous.applications||[]).find(x=>x.name===name);
+  return a?appRag(a,previous):null;
+}
+
+function render(){
+  const data=current;
+  const now=today(data);
+  document.getElementById("init-name").textContent=data.initiative||"Initiative Tracker";
+  const tgt=data.targetDate?` · target ${data.targetDate}`:"";
+  const rem=data.targetDate?` · ${daysBetween(now,parseDate(data.targetDate))} days remaining`:"";
+  document.getElementById("init-meta").textContent=`as of ${data.asOf||"today"}${tgt}${rem}`;
+
+  /* RAG */
+  const rag=overallRag(data), meta=RAG_META[rag];
+  document.getElementById("rag-dot").style.background=meta.color;
+  const ragText=document.getElementById("rag-text");
+  ragText.textContent=meta.label; ragText.style.color=meta.color;
+  const threats=activeBlockers(data).filter(b=>b.threatensMilestone);
+  document.getElementById("rag-why").textContent =
+    rag==="r" ? `${threats.length} blocker(s) threaten the next milestone.` :
+    rag==="a" ? "Blockers, regressions, or unstable upstream dependencies present; next milestone not yet threatened." :
+    "No active blockers, regressions, or unstable dependencies.";
+
+  /* forecast */
+  const f=forecast(data);
+  document.getElementById("dial-pct").textContent=f.score+"%";
+  const arc=document.getElementById("dial-arc");
+  const C=364.42;
+  arc.style.strokeDashoffset=String(C*(1-f.score/100));
+  arc.style.stroke = f.score>=70?"var(--green)":f.score>=45?"var(--amber)":"var(--red)";
+  document.getElementById("dial-band").textContent = f.score>=70?"on time · high":f.score>=45?"on time · moderate":"on time · low";
+  document.getElementById("factors").innerHTML=`
+    <div class="factor"><span>Progress vs. expected</span><span class="val">${f.progress.toFixed(0)}% / ${f.expected.toFixed(0)}% · SPI ${f.spi.toFixed(2)}</span></div>
+    <div class="factor"><span>Base from schedule</span><span class="val">${f.base.toFixed(0)}</span></div>
+    <div class="factor"><span>Blocker drag (${f.blockerCount})</span><span class="val">−${f.blockerPen.toFixed(0)}</span></div>
+    <div class="factor"><span>Regression churn (${f.regressed})</span><span class="val">−${f.regressPen.toFixed(0)}</span></div>
+    <div class="factor"><span>Upstream instability (${f.unstableCount})</span><span class="val">−${f.upstreamPen.toFixed(0)}</span></div>`;
+
+  /* counters — partition: done > blocked > at risk > on track */
+  const apps=data.applications||[];
+  const bl=activeBlockers(data);
+  let cBlocked=0,cRisk=0,cTrack=0,cDone=0;
+  for(const a of apps){
+    if(appProgress(a)>=100) cDone++;
+    else if((a.blockers||[]).length) cBlocked++;
+    else if(appRag(a,data)!=="g") cRisk++;
+    else cTrack++;
+  }
+  const counter=(n,l,cls)=>`<div class="counter ${cls}"><div class="n">${n}</div><div class="l">${l}</div></div>`;
+  document.getElementById("counters").innerHTML=
+    counter(apps.length,"apps","")+counter(cBlocked,"blocked","blocked")+counter(cRisk,"at risk","risk")+
+    counter(cTrack,"on track","track")+counter(cDone,"done","dn");
+
+  /* delivery countdown */
+  const cdCommit=document.getElementById("cd-commit");
+  if(data.targetDate){
+    const dd=daysBetween(now,parseDate(data.targetDate));
+    cdCommit.innerHTML=`<b>${esc(data.targetDate)}</b> · ${dd<0?`<span class="late">${Math.abs(dd)} d late</span>`:dd+" d left"}`;
+  }else cdCommit.textContent="—";
+  const cdNext=document.getElementById("cd-next");
+  const upcoming=apps
+    .filter(a=>a.milestone?.due && appProgress(a)<100)
+    .sort((x,y)=>parseDate(x.milestone.due)-parseDate(y.milestone.due))[0];
+  if(upcoming){
+    const dd=daysBetween(now,parseDate(upcoming.milestone.due));
+    cdNext.innerHTML=`<b>${esc(upcoming.milestone.due)}</b> · ${dd<0?`<span class="late">${Math.abs(dd)} d late</span>`:dd+" d left"} — ${esc(upcoming.name)}: ${esc(upcoming.milestone.name)}`;
+  }else cdNext.textContent="—";
+  document.getElementById("cd-gates").innerHTML=(data.gates||[]).map(g=>{
+    const gd=g.date?parseDate(g.date):null;
+    const dd=gd?daysBetween(now,gd):null;
+    return `<span class="gate">${esc(g.name)} · ${esc(g.date||"TBD")}${dd!=null?` · ${dd<0?Math.abs(dd)+" d late":dd+" d"}`:""}</span>`;
+  }).join("");
+  const loeApps=apps.filter(a=>Number(a.loe)>0);
+  const effortRow=document.getElementById("cd-effort-row");
+  if(loeApps.length){
+    const tot=loeApps.reduce((x,a)=>x+Number(a.loe),0);
+    const dn=loeApps.reduce((x,a)=>x+Number(a.loeDone||0),0);
+    effortRow.hidden=false;
+    document.getElementById("cd-effort").innerHTML=`<b>${dn} / ${tot}</b> done · ${(dn/tot*100).toFixed(0)}%${loeApps.length<apps.length?` (${loeApps.length}/${apps.length} apps sized)`:""}`;
+  }else effortRow.hidden=true;
+
+  /* trend */
+  const cdTrend=document.getElementById("cd-trend");
+  if(previous){
+    const pf=forecast(previous);
+    const d=f.score-pf.score;
+    const cls=d>0?"trend-up":d<0?"trend-down":"trend-flat";
+    const pb=activeBlockers(previous).length;
+    cdTrend.innerHTML=`Trend: <span class="${cls}">${d>0?"▲":d<0?"▼":"—"} ${Math.abs(d)} pts</span> · confidence ${pf.score}% → ${f.score}% · blockers ${pb} → ${bl.length} (prev ${esc(previous.asOf||"?")})`;
+  }else{
+    cdTrend.textContent="Load a previous snapshot to compare trend";
+  }
+
+  /* needs attention — the "so what" for executives */
+  const attn=[];
+  for(const b of bl.filter(x=>x.threatensMilestone).sort((x,y)=>(blockerAge(y,data)??0)-(blockerAge(x,data)??0))){
+    const age=blockerAge(b,data);
+    attn.push({who:b.app,
+      what:`blocked ${age!=null?age+" days ":""}by ${b.dependency} (${b.provider||"unknown team"}) — next milestone at risk${b.eta?`, ETA ${b.eta}`:""}`,
+      act:b.owner?`owner: ${b.owner}`:"assign owner + escalate"});
+  }
+  for(const app of apps){
+    const due=app.milestone?.due;
+    if(due && parseDate(due)<now && appProgress(app)<100)
+      attn.push({who:app.name, what:`milestone "${app.milestone.name}" overdue since ${due}`, act:"re-plan or descope"});
+  }
+  for(const g of data.gates||[]){
+    if(!g.phase||!g.date) continue;
+    const gd=parseDate(g.date);
+    if(!gd||gd>=now) continue;
+    const gidx=PHASES.indexOf(g.phase);
+    for(const app of apps){
+      const lg=laggingModule(app);
+      if(lg && lg.idx<gidx && !attn.some(a=>a.who===app.name))
+        attn.push({who:app.name, what:`${g.name||PHASE_LABEL[g.phase]} gate (${g.date}) has passed — ${lg.module.name} still in ${PHASE_LABEL[lg.module.phase]}`, act:"re-plan gate"});
+    }
+  }
+  for(const app of apps)
+    for(const mo of app.modules||[])
+      if(isRegressed(mo) && !attn.some(a=>a.who===app.name))
+        attn.push({who:app.name, what:`${mo.name} regressed to ${PHASE_LABEL[mo.phase]} from ${PHASE_LABEL[mo.previousPhase]}`, act:"review root cause"});
+  const attnEl=document.getElementById("attn");
+  if(attn.length){
+    attnEl.hidden=false;
+    const blockedApps=new Set(bl.map(x=>x.app)).size;
+    const title=rag==="r"
+      ? `Why RED — ${blockedApps} application${blockedApps===1?"":"s"} blocked, ${attn.length} item${attn.length===1?"":"s"} need attention`
+      : `Needs attention — ${attn.length} item${attn.length===1?"":"s"}`;
+    attnEl.innerHTML=`<div class="eyebrow">${title}</div>`+
+      attn.slice(0,6).map(a=>`<div class="attn-item"><span class="who">${esc(a.who)}</span><span class="what">${esc(a.what)}</span><span class="act">${esc(a.act)}</span></div>`).join("");
+  }else{
+    attnEl.hidden=true;
+  }
+
+  /* phase runway — bar = weighted progress, node = lagging module, blue line = expected today */
+  const ragOrder={r:0,a:1,g:2};
+  const ptPos=i=>PHASE_PCT[PHASES[i]];
+  const expLeft=clamp(f.expected,1,100);
+  const shortLabel=name=>{
+    if(/front/i.test(name)) return "FE";
+    if(/back/i.test(name)) return "BE";
+    const words=String(name).trim().split(/\s+/);
+    return (words.length>1 ? words[0][0]+words[1][0] : String(name).slice(0,2)).toUpperCase();
+  };
+  const isDefaultModel=["dev","uat","cert","build"].every(p=>PHASES.includes(p));
+  const axisLbls=isDefaultModel
+    ? [["Requirements",PHASE_PCT.requirements],["Analysis & Design",PHASE_PCT["analysis-design"]],["Build",PHASE_PCT.build],["Testing",(PHASE_PCT.dev+PHASE_PCT.cert)/2],["Release",PHASE_PCT.release]]
+        .map(([t,x])=>`<span class="pt-axis-lbl" style="left:${x}%">${t}</span>`).join("")
+      +["dev","uat","cert"].map(p=>`<span class="pt-axis-sub" style="left:${PHASE_PCT[p]}%">${PHASE_SHORT[p]}</span>`).join("")
+    : PHASES.map(p=>`<span class="pt-axis-lbl" style="left:${PHASE_PCT[p]}%">${PHASE_SHORT[p]}</span>`).join("");
+  const gateLbls=(data.gates||[]).filter(g=>g.phase&&PHASE_PCT[g.phase]!=null).map(g=>
+    `<span class="pt-axis-gate" style="left:${PHASE_PCT[g.phase]}%" title="${esc(g.name||"")} gate">${g.date?esc(fmtShort(g.date)):"TBD"}</span>`).join("");
+  const stopMarks=PHASES.map((p,i)=>`<span class="pt-stopmark" style="left:${ptPos(i)}%"></span>`).join("");
+  const sortedApps=[...apps].sort((x,y)=>ragOrder[appRag(x,data)]-ragOrder[appRag(y,data)]||x.name.localeCompare(y.name));
+  const ptRows=sortedApps.map(app=>{
+    const r2=appRag(app,data);
+    const lag=laggingModule(app);
+    if(!lag) return "";
+    const {module:mo,idx}=lag;
+    const reg=isRegressed(mo);
+    const blocked=(app.blockers||[]).length>0;
+    const done=idx===PHASES.length-1;
+    const pct=Math.round(appProgress(app));
+    const nodeCls=["pt-node",done?"done":"",blocked?"blk":""].filter(Boolean).join(" ");
+    const flags="";
+    const tip=`${esc(app.name)} — ${pct}% weighted · trailing: ${esc(mo.name)} in ${PHASE_LABEL[mo.phase]}`+
+      (reg?` (regressed from ${PHASE_LABEL[mo.previousPhase]})`:"")+
+      (blocked?` · ${(app.blockers||[]).length} active blocker(s)`:"");
+    const bar=`<span class="pt-bar ${r2}" style="width:${pct}%"></span>`;
+    const nowLine=`<span class="pt-now" style="left:${expLeft}%"></span>`;
+    const gap=(!done && expLeft>pct+0.5)?`<span class="pt-gap" style="left:${pct}%;width:${(expLeft-pct).toFixed(1)}%" title="${(expLeft-pct).toFixed(0)} pts behind expected"></span>`:"";
+    let ghost="";
+    if(reg){
+      const gi=PHASES.indexOf(mo.previousPhase);
+      const l=ptPos(idx), r=ptPos(gi);
+      ghost=`<span class="pt-lost" style="left:${l}%;width:${r-l}%" title="Lost ground — ${esc(mo.name)} was in ${PHASE_LABEL[mo.previousPhase]}"></span>`;
+    }
+    const tagCls=["pt-tag",(reg||blocked)?"reg":(done?"done":"")].filter(Boolean).join(" ");
+    const node=`<span class="${tagCls}" style="left:${ptPos(idx)}%">${shortLabel(mo.name)}${flags}</span>
+                <span class="${nodeCls}" style="left:${ptPos(idx)}%" title="${tip}"></span>`;
+    const team=app.team?esc(app.team)+" · ":"";
+    const loeTxt=(Number(app.loe)>0)?` · ${app.loeDone??0}/${app.loe} LOE`:"";
+    const sub=done?`${team}100%${loeTxt} · all done`:`${team}${pct}%${loeTxt} · ${esc(mo.name)} trailing`;
+    return `<div class="pt-row">
+      <div class="pt-name">
+        <span class="pt-dot" style="background:${RAG_META[r2].color}"></span>
+        <span class="pt-nm"><span class="nm" title="${esc(app.name)}">${esc(app.name)}</span><span class="pt-sub">${sub}</span></span>
+      </div>
+      <div class="pt-railwrap"><div class="pt-track"><div class="pt-line"></div>${stopMarks}${gap}${bar}${nowLine}${ghost}${node}</div></div>
+    </div>`;
+  }).join("");
+  document.getElementById("phaseboard").innerHTML=`<div class="pt-grid">
+    <div class="pt-head"><div class="eyebrow">Application</div><div class="pt-railwrap"><div class="pt-track">${axisLbls}${gateLbls}<span class="pt-today" style="left:${expLeft}%">TODAY · PLAN ${f.expected.toFixed(0)}%</span></div></div></div>
+    ${ptRows}
+    <div class="pt-legend">Bar = weighted progress, colored by app status. Node = furthest-behind module (<b>FE</b>/<b>BE</b>); red node = active blockers. A faint red-hatched tail = regressed — the tail marks the ground that module lost. Blue line = where progress should be today given the schedule; the amber outline after a bar is that app's behind-schedule gap. Gate dates (blue) pin under their phase — TBD until known. Phase labels sit at their progress weights, so Build is deliberately the long stretch.</div>
+  </div>`;
+
+  /* phase matrix — C/I/N per module; alsoInProgress marks parallel open phases */
+  document.getElementById("matrix-head").innerHTML=
+    `<tr><th>Application · module</th>${PHASES.map(p=>`<th class="mx-th" title="${esc(PHASE_LABEL[p])}">${PHASE_SHORT[p]}</th>`).join("")}<th class="mx-th">LOE</th><th class="mx-th">Done</th></tr>`;
+  let mxRows="";
+  for(const app of sortedApps){
+    const mods=app.modules||[];
+    mods.forEach((mo,mi)=>{
+      const main=PHASES.indexOf(mo.phase);
+      const extra=new Set((mo.alsoInProgress||[]).filter(p=>PHASES.includes(p)&&p!==mo.phase));
+      const cells=PHASES.map((p,i)=>{
+        let st = i<main?"C" : i===main?(main===PHASES.length-1?"C":"I") : "N";
+        if(extra.has(p)) st="I";
+        return `<td class="mx-cell"><span class="mx ${st}" title="${esc(PHASE_LABEL[p])}: ${st==="C"?"complete":st==="I"?"in progress":"not started"}">${st}</span></td>`;
+      }).join("");
+      const loeCells=mi===0
+        ?`<td class="mx-cell mono" rowspan="${mods.length}">${Number(app.loe)>0?esc(String(app.loe)):"—"}</td><td class="mx-cell mono" rowspan="${mods.length}">${Number(app.loe)>0?esc(String(app.loeDone??0)):"—"}</td>`
+        :"";
+      mxRows+=`<tr><td class="mx-name"><strong>${mi===0?esc(app.name):""}</strong> <span class="mx-mod">${esc(mo.name)}</span></td>${cells}${loeCells}</tr>`;
+    });
+  }
+  const mxTot=apps.filter(a=>Number(a.loe)>0);
+  if(mxTot.length){
+    const t=mxTot.reduce((x,a)=>x+Number(a.loe),0), dnn=mxTot.reduce((x,a)=>x+Number(a.loeDone||0),0);
+    mxRows+=`<tr class="mx-total"><td>Total</td><td colspan="${PHASES.length}"></td><td class="mx-cell mono">${t}</td><td class="mx-cell mono">${dnn}</td></tr>`;
+  }
+  document.getElementById("matrix-rows").innerHTML=mxRows;
+
+  /* blocker board */
+  document.getElementById("blocker-count").textContent=`${bl.length} active`;
+  const rows=document.getElementById("blocker-rows");
+  if(!bl.length){
+    rows.innerHTML=`<tr><td colspan="9" class="empty-row">No active blockers. If that seems wrong, check the JSON.</td></tr>`;
+  }else{
+    bl.sort((x,y)=>(y.threatensMilestone?1:0)-(x.threatensMilestone?1:0) || (blockerAge(y,data)??0)-(blockerAge(x,data)??0));
+    rows.innerHTML=bl.map(b=>{
+      const age=blockerAge(b,data);
+      const ageTxt=age==null?"—":`${age} d`;
+      return `<tr>
+        <td><strong>${esc(b.app)}</strong></td>
+        <td>${esc(b.module||"—")}</td>
+        <td class="mono">${esc(b.dependency)}</td>
+        <td>${esc(b.provider||"—")}</td>
+        <td>${esc(b.description||"")}</td>
+        <td>${esc(b.owner||"—")}</td>
+        <td class="mono">${b.eta?`${esc(b.eta)}${(()=>{const ed=parseDate(b.eta);if(!ed)return "";const dd=daysBetween(now,ed);return dd<0?` <span class="age-old">(${Math.abs(dd)} d late)</span>`:` (${dd} d)`;})()}`:"—"}</td>
+        <td class="mono ${age!=null&&age>=10?"age-old":""}">${ageTxt}</td>
+        <td>${b.threatensMilestone?'<span class="th-flag">YES</span>':"no"}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  /* app cards */
+  document.getElementById("app-count").textContent=`${apps.length} applications`;
+  document.getElementById("apps").innerHTML=apps.map(app=>{
+    const r=appRag(app,data), m=RAG_META[r];
+    const prevR=prevAppRag(app.name);
+    const delta = prevR && prevR!==r
+      ? `<span class="delta-tag" style="color:${prevR==="g"||(prevR==="a"&&r==="r")?"var(--red)":"var(--green)"}">was ${RAG_META[prevR].label}</span>` : "";
+    const due=app.milestone?.due;
+    const dd=due?daysBetween(now,parseDate(due)):null;
+    const lateCls=dd!=null&&dd<0?"late":"";
+    const milestoneTxt=app.milestone
+      ? `${esc(app.milestone.name)} · due ${esc(due)} <span class="${lateCls}">(${dd<0?Math.abs(dd)+" d late":dd+" d left"})</span>` : "no milestone set";
+    const modules=(app.modules||[]).map(mo=>`
+      <div class="module">
+        <div class="module-name"><span>${esc(mo.name)}${isRegressed(mo)?'<span class="regress-tag">⟲ regressed</span>':""}</span>
+        <span class="m-phase">${PHASE_LABEL[mo.phase]??esc(mo.phase)}</span></div>
+        ${railHtml(mo)}
+      </div>`).join("");
+    const deps=(app.dependencies||[]).map(d=>`
+      <span class="dep ${depClass(d.status)}" title="${esc(d.provider)} — ${depTitle(d.status)}">
+        <span class="d-dot"></span>${esc(d.api)}</span>`).join("");
+    const blks=(app.blockers||[]).map(b=>{
+      const age=blockerAge(b,data);
+      return `<div class="app-blocker"><span>⛔ ${esc(b.dependency)} — ${esc(b.description||"")}</span>
+        <span class="age">${age==null?"":age+" d"}</span></div>`;
+    }).join("");
+    return `<article class="app ${r}">
+      <div class="app-head"><h4>${esc(app.name)}${delta}</h4><span class="chip ${r}">${m.label}</span></div>
+      <div class="app-meta">${esc(app.team||"")} · ${milestoneTxt}</div>
+      ${modules}
+      <div class="deps">${deps}</div>
+      ${blks?`<div class="app-blockers">${blks}</div>`:""}
+    </article>`;
+  }).join("");
+}
+
+/* ================= file loading ================= */
+function validate(data){
+  const errs=[];
+  if(!Array.isArray(data.applications)) errs.push("`applications` must be an array");
+  (data.applications||[]).forEach((a,i)=>{
+    if(!a.name) errs.push(`applications[${i}].name missing`);
+    (a.modules||[]).forEach((m,j)=>{
+      if(!PHASES.includes(m.phase)) errs.push(`applications[${i}].modules[${j}].phase "${m.phase}" — must be one of ${PHASES.join(", ")}`);
+    });
+  });
+  return errs;
+}
+function hookFile(id,onload){
+  document.getElementById(id).addEventListener("change",e=>{
+    const file=e.target.files[0]; if(!file) return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const banner=document.getElementById("banner");
+      try{
+        const data=normalizePhases(JSON.parse(reader.result));
+        const errs=validate(data);
+        if(errs.length){ banner.style.display="block"; banner.textContent="JSON problems: "+errs.join(" · "); return; }
+        banner.style.display="none";
+        onload(data); render();
+      }catch(err){
+        banner.style.display="block";
+        banner.textContent="Could not parse JSON: "+err.message;
+      }
+    };
+    reader.readAsText(file);
+    e.target.value="";
+  });
+}
+hookFile("file-current",d=>{current=d; if(editorOpen) renderEditor();});
+hookFile("file-prev",d=>{previous=d;});
+
+/* ================= data editor ================= */
+let editorOpen=false;
+
+function fld(label,bind,value,type="text",extra=""){
+  return `<div class="ed-field"><label>${label}</label>
+    <input class="ed" type="${type}" data-bind="${bind}" value="${esc(value??"")}" ${extra}></div>`;
+}
+function renderEditor(){
+  const el=document.getElementById("editor");
+  el.classList.toggle("open",editorOpen);
+  document.getElementById("btn-edit").textContent=editorOpen?"Close editor":"Edit data";
+  if(!editorOpen){ el.innerHTML=""; return; }
+  const d=current;
+  const phaseOpts=sel=>PHASES.map(p=>`<option value="${p}" ${p===sel?"selected":""}>${PHASE_LABEL[p]}</option>`).join("");
+  const depStatuses=["stable","contract-churn","delayed","blocked"];
+  const depOpts=sel=>depStatuses.map(s=>`<option ${s===sel?"selected":""}>${s}</option>`).join("");
+
+  const appsHtml=(d.applications||[]).map((a,ai)=>{
+    const modOpts=sel=>['<option value="">(app-wide)</option>']
+      .concat((a.modules||[]).map(m=>`<option ${m.name===sel?"selected":""}>${esc(m.name)}</option>`)).join("");
+    const modules=(a.modules||[]).map((m,mi)=>`
+      <div class="ed-row mod">
+        ${fld("Module name",`app.${ai}.modules.${mi}.name`,m.name)}
+        <div class="ed-field"><label>Phase</label>
+          <select class="ed" data-bind="app.${ai}.modules.${mi}.phase">${phaseOpts(m.phase)}</select></div>
+        ${fld("Also in progress (comma-sep keys)",`app.${ai}.modules.${mi}.alsoInProgress`,(m.alsoInProgress||[]).join(", "))}
+        ${isRegressed(m)?`<button class="btn sm" type="button" data-act="clear-prev" data-ai="${ai}" data-i="${mi}" title="Remove the regression marker">clear ⟲ from ${PHASE_LABEL[m.previousPhase]}</button>`:`<span></span>`}
+        <button class="btn danger sm" type="button" data-act="del-mod" data-ai="${ai}" data-i="${mi}">Remove</button>
+      </div>`).join("");
+    const deps=(a.dependencies||[]).map((dp,di)=>`
+      <div class="ed-row dep">
+        ${fld("API",`app.${ai}.dependencies.${di}.api`,dp.api)}
+        ${fld("Provider team",`app.${ai}.dependencies.${di}.provider`,dp.provider)}
+        <div class="ed-field"><label>Status</label>
+          <select class="ed" data-bind="app.${ai}.dependencies.${di}.status">${depOpts(dp.status)}</select></div>
+        <button class="btn danger sm" type="button" data-act="del-dep" data-ai="${ai}" data-i="${di}">Remove</button>
+      </div>`).join("");
+    const blockers=(a.blockers||[]).map((b,bi)=>`
+      <div class="ed-blk">
+        <div class="ed-row blk">
+          <div class="ed-field"><label>Module</label>
+            <select class="ed" data-bind="app.${ai}.blockers.${bi}.module">${modOpts(b.module)}</select></div>
+          ${fld("Blocking dependency",`app.${ai}.blockers.${bi}.dependency`,b.dependency)}
+          ${fld("Provider team",`app.${ai}.blockers.${bi}.provider`,b.provider)}
+          ${fld("Blocked since",`app.${ai}.blockers.${bi}.blockedSince`,b.blockedSince,"date")}
+          ${fld("Owner (who chases it)",`app.${ai}.blockers.${bi}.owner`,b.owner)}
+          ${fld("ETA to resolve",`app.${ai}.blockers.${bi}.eta`,b.eta,"date")}
+          <label class="chk"><input type="checkbox" data-bind="app.${ai}.blockers.${bi}.threatensMilestone" ${b.threatensMilestone?"checked":""}> threatens milestone</label>
+          <button class="btn danger sm" type="button" data-act="del-blk" data-ai="${ai}" data-i="${bi}">Remove</button>
+        </div>
+        <div class="ed-row blk2">${fld("Description",`app.${ai}.blockers.${bi}.description`,b.description)}</div>
+      </div>`).join("");
+    return `<div class="ed-app">
+      <div class="ed-app-head"><h4>${esc(a.name)||"Untitled application"}</h4>
+        <button class="btn danger sm" type="button" data-act="del-app" data-ai="${ai}">Remove application</button></div>
+      <div class="ed-grid">
+        ${fld("Application name",`app.${ai}.name`,a.name)}
+        ${fld("Team",`app.${ai}.team`,a.team)}
+        ${fld("Milestone name",`app.${ai}.milestone.name`,a.milestone?.name)}
+        ${fld("Milestone due",`app.${ai}.milestone.due`,a.milestone?.due,"date")}
+        ${fld("LOE total (effort units)",`app.${ai}.loe`,a.loe,"number")}
+        ${fld("LOE done",`app.${ai}.loeDone`,a.loeDone,"number")}
+      </div>
+      <div class="ed-sub">Modules</div>
+      ${modules}
+      <button class="btn sm" type="button" data-act="add-mod" data-ai="${ai}">+ Module</button>
+      <div class="ed-sub">Dependencies (upstream APIs)</div>
+      ${deps||'<div class="ed-hint" style="margin:0 0 6px">None yet.</div>'}
+      <button class="btn sm" type="button" data-act="add-dep" data-ai="${ai}">+ Dependency</button>
+      <div class="ed-sub">Blockers</div>
+      ${blockers||'<div class="ed-hint" style="margin:0 0 6px">None — good.</div>'}
+      <button class="btn sm" type="button" data-act="add-blk" data-ai="${ai}">+ Blocker</button>
+    </div>`;
+  }).join("");
+
+  const gatesHtml=(d.gates||[]).map((g,gi)=>`
+    <div class="ed-row dep">
+      ${fld("Gate name",`gate.${gi}.name`,g.name)}
+      <div class="ed-field"><label>Phase</label>
+        <select class="ed" data-bind="gate.${gi}.phase"><option value="">(none)</option>${PHASES.map(p=>`<option value="${p}" ${p===g.phase?"selected":""}>${PHASE_LABEL[p]}</option>`).join("")}</select></div>
+      ${fld("Date (blank = TBD)",`gate.${gi}.date`,g.date,"date")}
+      <button class="btn danger sm" type="button" data-act="del-gate" data-i="${gi}">Remove</button>
+    </div>`).join("");
+  el.innerHTML=`
+    <div class="eyebrow">Initiative settings</div>
+    <div class="ed-grid">
+      ${fld("Initiative name","initiative",d.initiative)}
+      ${fld("Snapshot date (asOf)","asOf",d.asOf,"date")}
+      ${fld("Start date","startDate",d.startDate,"date")}
+      ${fld("Target due date","targetDate",d.targetDate,"date")}
+    </div>
+    <div class="ed-sub">Program gates — with a phase set, the date pins under that phase on the runway</div>
+    ${gatesHtml||'<div class="ed-hint" style="margin:0 0 6px">None yet.</div>'}
+    <button class="btn sm" type="button" data-act="add-gate">+ Gate</button>
+    ${appsHtml}
+    <div style="margin-top:16px;display:flex;gap:10px;align-items:center">
+      <button class="btn primary" type="button" data-act="add-app">+ Add application</button>
+    </div>
+    <div class="ed-hint">Changes apply to the dashboard immediately but live only in this browser tab — use <strong>Export JSON</strong> to save. Moving a phase backward records the regression automatically. Tip: export with today's asOf each week and you build the snapshot history the trend needs.</div>`;
+}
+
+function setPath(obj,path,val){
+  const parts=path.split(".");
+  let o=obj;
+  for(let i=0;i<parts.length-1;i++){
+    const k=parts[i]==="app"?"applications":(parts[i]==="gate"?"gates":parts[i]);
+    const key=/^\d+$/.test(k)?Number(k):k;
+    if(o[key]==null) o[key]=/^\d+$/.test(parts[i+1])?[]:{};
+    o=o[key];
+  }
+  o[parts[parts.length-1]]=val;
+}
+function getApp(ai){ return (current.applications||[])[ai]; }
+
+const editorEl=document.getElementById("editor");
+editorEl.addEventListener("change",e=>{
+  const bind=e.target.getAttribute("data-bind");
+  if(!bind) return;
+  let val=e.target.type==="checkbox"?e.target.checked:e.target.value;
+  if(e.target.type==="number") val=(e.target.value===""?null:Number(e.target.value));
+  if(/\.alsoInProgress$/.test(bind)) val=String(val).split(",").map(x=>x.trim()).filter(Boolean);
+  /* regression bookkeeping when a phase moves */
+  const m=bind.match(/^app\.(\d+)\.modules\.(\d+)\.phase$/);
+  if(m){
+    const mo=getApp(+m[1])?.modules?.[+m[2]];
+    if(mo){
+      const oldIdx=PHASES.indexOf(mo.phase), newIdx=PHASES.indexOf(val);
+      if(newIdx<oldIdx){
+        const prevIdx=Math.max(oldIdx,PHASES.indexOf(mo.previousPhase??""));
+        mo.previousPhase=PHASES[prevIdx];
+      }else if(mo.previousPhase && newIdx>=PHASES.indexOf(mo.previousPhase)){
+        delete mo.previousPhase;
+      }
+    }
+  }
+  setPath(current,bind,val);
+  render();
+  if(e.target.tagName==="SELECT"||e.target.type==="checkbox"||e.target.type==="date") renderEditor();
+});
+editorEl.addEventListener("click",e=>{
+  const btn=e.target.closest("[data-act]");
+  if(!btn) return;
+  const act=btn.getAttribute("data-act");
+  const ai=+btn.getAttribute("data-ai"), i=+btn.getAttribute("data-i");
+  const app=getApp(ai);
+  if(act==="add-app"){
+    current.applications=current.applications||[];
+    current.applications.push({name:"New application",team:"",
+      modules:[{name:"Frontend",phase:"requirements"},{name:"Backend API",phase:"requirements"}],
+      dependencies:[],blockers:[]});
+  }
+  else if(act==="del-app"){ current.applications.splice(ai,1); }
+  else if(act==="add-mod"){ (app.modules=app.modules||[]).push({name:"Module",phase:"requirements"}); }
+  else if(act==="del-mod"){ app.modules.splice(i,1); }
+  else if(act==="add-dep"){ (app.dependencies=app.dependencies||[]).push({api:"",provider:"",status:"stable"}); }
+  else if(act==="del-dep"){ app.dependencies.splice(i,1); }
+  else if(act==="add-blk"){ (app.blockers=app.blockers||[]).push({module:"",dependency:"",provider:"",description:"",blockedSince:current.asOf||new Date().toISOString().slice(0,10),threatensMilestone:false}); }
+  else if(act==="del-blk"){ app.blockers.splice(i,1); }
+  else if(act==="add-gate"){ (current.gates=current.gates||[]).push({name:"",phase:"",date:""}); }
+  else if(act==="del-gate"){ current.gates.splice(i,1); }
+  else if(act==="clear-prev"){ delete app.modules[i].previousPhase; }
+  else return;
+  renderEditor(); render();
+});
+document.getElementById("btn-edit").addEventListener("click",()=>{
+  editorOpen=!editorOpen; renderEditor();
+  if(editorOpen) document.getElementById("editor").scrollIntoView({behavior:"smooth",block:"start"});
+});
+document.getElementById("btn-export").addEventListener("click",()=>{
+  const name=`${(current.initiative||"initiative").replace(/\s+/g,"-").toLowerCase()}-${current.asOf||new Date().toISOString().slice(0,10)}.json`;
+  const blob=new Blob([JSON.stringify(current,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click();
+  URL.revokeObjectURL(a.href); a.remove();
+});
+
+/* ================= schema help ================= */
+document.getElementById("schema-pre").textContent=
+`{
+  "initiative": "Orion API Uplift",
+  "asOf": "2026-07-17",              // snapshot date — blocker ages & schedule math use this
+  "startDate": "2026-03-02",
+  "targetDate": "2027-03-31",
+  "phaseModel": [                     // OPTIONAL: override the phase set entirely,
+    // e.g. the PPM matrix set: {"key":"req","label":"Req","pct":6},
+    // {"key":"dce","label":"DCE — customer screens","pct":30},
+    // {"key":"contracts","label":"Contracts","pct":40}, ... pct = progress weight 0–100.
+    // Omit to use the default 7-phase model. Legacy phase values still auto-migrate.
+  ],
+  "gates": [   // program gates: chips in the countdown; with "phase" set, the
+               // date pins under that phase on the runway axis (blank date = TBD)
+    { "name": "UAT", "phase": "uat", "date": "2027-01-31" },
+    { "name": "CERT", "phase": "cert" }
+  ],
+  "applications": [
+    {
+      "name": "Provisioning Service",
+      "team": "Team Provisioning",
+      "loe": 224, "loeDone": 77,   // optional effort sizing — when present, the app's
+                                   // progress % is loeDone/loe instead of phase weights
+      "milestone": { "name": "M3 — integration complete", "due": "2026-08-21" },
+      "modules": [
+        // phase: requirements | analysis-design | build | dev | uat | cert | release
+        // (dev/uat/cert are the Testing sub-stages)
+        // (legacy values design/implementation/integration/testing/done are auto-migrated on load)
+        // previousPhase (optional): furthest phase reached — if further than
+        // phase, the module is rendered as REGRESSED (agile redesign case)
+        { "name": "Frontend", "phase": "analysis-design", "previousPhase": "build",
+          "alsoInProgress": ["requirements"] },   // optional — phases open in PARALLEL
+                                                  // with the main phase (matrix shows I)
+        { "name": "Backend API", "phase": "build" }
+      ],
+      "dependencies": [
+        // status: stable | contract-churn | delayed | blocked
+        { "api": "Partner Core API v2", "provider": "Partner Platform Team", "status": "blocked" }
+      ],
+      "blockers": [
+        {
+          "module": "Backend API",
+          "dependency": "Partner Core API v2",
+          "provider": "Partner Platform Team",
+          "description": "Breaking contract change to /entitlements.",
+          "blockedSince": "2026-07-06",
+          "threatensMilestone": true,  // drives RED status per your rule
+          "owner": "Cancan",           // optional — who chases resolution
+          "eta": "2026-07-24"          // optional — expected resolution date
+        }
+      ]
+    }
+  ]
+}
+
+PHASE TRAIL RULE: each application shows ONE marker — the module that is
+furthest behind (min phase). Ties prefer a regressed module so regressions
+are never hidden. Per-module detail stays on the application cards.
+
+CONFIDENCE SCORE (deterministic heuristic — same JSON always gives same number):
+  progress   = mean over apps of mean module phase-weight
+               (requirements 8, analysis-design 25, build 60, dev 75, uat 85, cert 93, release 100)
+  expected   = % of calendar elapsed between startDate and targetDate
+  SPI        = progress / expected
+  base       = 85 + (SPI − 1) × 120           (capped 5–97)
+  − blockers = 4 pts each + 0.4/day age (cap 12), ×1.5 if threatensMilestone (total cap 35)
+  − regress  = 5 pts per regressed module     (cap 15)
+  − upstream = 3 pts per unique non-stable dependency (cap 12)
+Tune these weights in forecast() to match how your program actually behaves.`;
+
+render();
+</script>
+</body>
+</html>
